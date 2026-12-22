@@ -1,0 +1,43 @@
+# Asterisk AMD audio mirror installer
+
+This installs an optional, one-way audio mirror alongside an existing AMDY
+`amd.py` script. The original AMDY WebSocket continues to handle call verdicts.
+Mirror sending runs in a separate child process and does not wait for the mirror
+server's response. Audio transmission is capped at 10 seconds per call.
+
+## One-line install
+
+Run this on the dialer as a user with sudo access. Replace the placeholder with
+a dedicated API key for this dialer:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/asad0406/audio_mirror/main/install.sh | sudo sh -s -- 'YOUR_CLIENT_API_KEY'
+```
+
+The installer requires `curl`, `/usr/bin/python3`, and Python's
+`websocket-client` package. It uses `/var/lib/asterisk/agi-bin/amd.py` by
+default. To choose another AMD script path, run the downloaded `install.sh`
+with `AMD_SCRIPT` set in the root environment.
+
+The installer writes the API key to `/etc/amdy-pipeline.key` with owner `root`
+and mode `0600`, installs `pipeline_mirror.py` beside `amd.py`, makes a
+timestamped backup, and adds the optional mirror hook atomically. It does not
+change Asterisk's dialplan or reload Asterisk. The mirror endpoint is set in
+`pipeline_mirror.py` to `wss://amd.aovadial.com:8443/ws/pipeline`.
+
+## Remove
+
+Use the backup path printed during installation:
+
+```sh
+sudo ./uninstall_mirror.sh /path/to/amd.py.pre-aova-mirror-TIMESTAMP
+```
+
+The uninstaller restores the AMD script and removes the helper and local key.
+Revoke the per-dialer API key in the pipeline admin interface separately.
+
+## API key handling
+
+The one-line command passes the key as a shell argument, as requested. Shell
+history or process listings may briefly expose command arguments. Use a
+per-dialer key and rotate it if needed after installation.
