@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Best-effort one-way mirror worker for the Crish AMD AGI process."""
+"""Best-effort one-way audio mirror worker for an AMD AGI process."""
 
 import argparse
 import json
