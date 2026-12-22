@@ -3,7 +3,7 @@
 This installs an optional, one-way audio mirror alongside an existing AMDY
 `amd.py` script. The original AMDY WebSocket continues to handle call verdicts.
 Mirror sending runs in a separate child process and does not wait for the mirror
-server's response. Audio transmission is capped at 10 seconds per call.
+server's response. Audio transmission is capped at 5 seconds per call.
 
 ## One-line install
 

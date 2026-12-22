@@ -14,7 +14,7 @@ ENDPOINT = (
     "?sample_rate=8000&channels=1&encoding=pcm_s16le"
     "&include_realtime=false&idle_finalize_ms=800"
 )
-MAX_BYTES = 10 * 8000 * 2
+MAX_BYTES = 5 * 8000 * 2
 STOP = b"__AOVA_MIRROR_STOP__"
 KEY_FILE = "/etc/amdy-pipeline.key"
 
