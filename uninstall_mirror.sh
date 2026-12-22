@@ -10,6 +10,14 @@ if [ "$(id -u)" -ne 0 ]; then
     echo "Run as root on the dialer." >&2
     exit 1
 fi
+if [ -z "$BACKUP" ]; then
+    for candidate in "$AMD_SCRIPT".pre-aova-mirror-*; do
+        [ -f "$candidate" ] || continue
+        if [ -z "$BACKUP" ] || [ "$candidate" -nt "$BACKUP" ]; then
+            BACKUP=$candidate
+        fi
+    done
+fi
 if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
     echo "Usage: $0 /path/to/amd.py.pre-aova-mirror-TIMESTAMP" >&2
     exit 2

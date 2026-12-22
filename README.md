@@ -27,13 +27,15 @@ change Asterisk's dialplan or reload Asterisk. The mirror endpoint is set in
 
 ## Remove
 
-Use the backup path printed during installation:
+The uninstaller automatically selects the newest timestamped backup for the
+default AMD script path:
 
 ```sh
-sudo ./uninstall_mirror.sh /path/to/amd.py.pre-aova-mirror-TIMESTAMP
+curl -fsSL https://raw.githubusercontent.com/asad0406/audio_mirror/main/uninstall_mirror.sh | sudo sh
 ```
 
-The uninstaller restores the AMD script and removes the helper and local key.
+You can still pass a specific backup path as the first argument. The
+uninstaller restores the AMD script and removes the helper and local key.
 Revoke the per-dialer API key in the pipeline admin interface separately.
 
 ## API key handling
