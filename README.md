@@ -25,6 +25,22 @@ timestamped backup, and adds the optional mirror hook atomically. It does not
 change Asterisk's dialplan or reload Asterisk. The mirror endpoint is set in
 `pipeline_mirror.py` to `wss://amd.aovadial.com:8443/ws/pipeline`.
 
+## Test from the dialer
+
+Run the client-side end-to-end check after installation. It reads the key from
+`/etc/amdy-pipeline.key`, validates TLS, sends a generated 0.7 second tone, and
+prints the pipeline's final response. It uses a `TEST-...` VID and does not
+touch a live call. The test can create a test call row (and an audio file if
+the client is configured to save audio).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/asad0406/audio_mirror/main/test_connection.py | sudo python3 -
+```
+
+To send a WAV sample instead, download the script and run it with
+`--audio /path/to/sample.wav`. WAV input must be mono, 8 kHz, 16-bit PCM, and
+no longer than five seconds.
+
 ## Remove
 
 The uninstaller automatically selects the newest timestamped backup for the
