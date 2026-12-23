@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Send a short test clip over the authenticated pipeline WebSocket."""
 
-from __future__ import annotations
-
 import argparse
 import datetime as dt
 import json
@@ -40,7 +38,7 @@ def main() -> int:
     try:
         api_key = Path(args.key_file).read_text(encoding="utf-8").strip()
     except OSError as exc:
-        print(f"Cannot read API key file {args.key_file}: {exc}", file=sys.stderr)
+        print("Cannot read API key file {}: {}".format(args.key_file, exc), file=sys.stderr)
         return 2
     if not api_key:
         print("API key file is empty.", file=sys.stderr)
@@ -53,7 +51,7 @@ def main() -> int:
                     raise ValueError("WAV must be mono, 8 kHz, 16-bit PCM")
                 audio = wav.readframes(wav.getnframes())
         except (OSError, wave.Error, ValueError) as exc:
-            print(f"Cannot read test WAV: {exc}", file=sys.stderr)
+            print("Cannot read test WAV: {}".format(exc), file=sys.stderr)
             return 2
     else:
         # A local 700 ms tone exercises the audio path without using a call recording.
@@ -84,7 +82,7 @@ def main() -> int:
         }))
         ws.send_binary(audio)
         ws.send(json.dumps({"type": "stop"}))
-        print(f"Sent {len(audio) / 16000:.3f}s test audio (VID {vid}). Waiting for final...")
+        print("Sent {:.3f}s test audio (VID {}). Waiting for final...".format(len(audio) / 16000, vid))
         ws.settimeout(max(args.timeout, 20.0))
         while True:
             message = ws.recv()
@@ -103,7 +101,7 @@ def main() -> int:
                 print("Pipeline returned an error:", payload.get("message", "unknown error"), file=sys.stderr)
                 return 1
     except Exception as exc:
-        print(f"Pipeline connection failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print("Pipeline connection failed: {}: {}".format(type(exc).__name__, exc), file=sys.stderr)
         return 1
     finally:
         if ws is not None:
