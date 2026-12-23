@@ -9,7 +9,6 @@ import ssl
 import struct
 import sys
 import wave
-from pathlib import Path
 
 try:
     import websocket
@@ -36,7 +35,8 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        api_key = Path(args.key_file).read_text(encoding="utf-8").strip()
+        with open(args.key_file, "r") as key_file:
+            api_key = key_file.read().strip()
     except OSError as exc:
         print("Cannot read API key file {}: {}".format(args.key_file, exc), file=sys.stderr)
         return 2
