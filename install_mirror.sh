@@ -5,6 +5,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 AMD_SCRIPT=${AMD_SCRIPT:-/var/lib/asterisk/agi-bin/amd.py}
 KEY_FILE=${KEY_FILE:-/etc/amdy-pipeline.key}
 HELPER_PATH="$(dirname -- "$AMD_SCRIPT")/pipeline_mirror.py"
+LOG_FILE=/var/log/asterisk/pipeline_mirror.log
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "Run as root on the dialer." >&2
@@ -47,6 +48,24 @@ chmod 600 "$key_tmp"
 install -o root -g root -m 755 "$SCRIPT_DIR/pipeline_mirror.py" "$HELPER_PATH"
 mv -f "$key_tmp" "$KEY_FILE"
 
+# The detached helper runs as the Asterisk/AGI account, so prepare a private
+# log file it can append to. Keep existing log contents during reinstalls.
+LOG_DIR=$(dirname -- "$LOG_FILE")
+mkdir -p "$LOG_DIR"
+if id asterisk >/dev/null 2>&1; then
+    LOG_OWNER=asterisk
+    LOG_GROUP=$(id -gn asterisk)
+else
+    LOG_OWNER=$(stat -c '%U' "$AMD_SCRIPT")
+    LOG_GROUP=$(stat -c '%G' "$AMD_SCRIPT")
+fi
+if [ ! -e "$LOG_FILE" ]; then
+    install -o "$LOG_OWNER" -g "$LOG_GROUP" -m 0640 /dev/null "$LOG_FILE"
+else
+    chown "$LOG_OWNER:$LOG_GROUP" "$LOG_FILE"
+    chmod 0640 "$LOG_FILE"
+fi
+
 if ! /usr/bin/python3 "$SCRIPT_DIR/patch_amd.py" "$AMD_SCRIPT"; then
     rm -f "$HELPER_PATH" "$KEY_FILE"
     exit 1
@@ -56,3 +75,4 @@ echo "Mirror installed. No dialplan reload is needed."
 echo "AMD script: $AMD_SCRIPT"
 echo "Helper: $HELPER_PATH"
 echo "Key file: $KEY_FILE"
+echo "Client log: $LOG_FILE (rotates at 5 MiB; keeps 4 backups)"

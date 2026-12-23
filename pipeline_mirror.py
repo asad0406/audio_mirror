@@ -3,6 +3,8 @@
 
 import argparse
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
 import socket
 import time
@@ -17,6 +19,32 @@ ENDPOINT = (
 MAX_BYTES = 5 * 8000 * 2
 STOP = b"__AOVA_MIRROR_STOP__"
 KEY_FILE = "/etc/amdy-pipeline.key"
+LOG_FILE = "/var/log/asterisk/pipeline_mirror.log"
+
+
+def get_logger():
+    """Set up bounded client-side logging in the detached worker only."""
+    logger = logging.getLogger("aova.pipeline_mirror")
+    if logger.handlers:
+        return logger
+    # The helper is launched under the Asterisk account. New files and rotated
+    # backups must not become world-readable because entries contain call VIDs.
+    old_umask = os.umask(0o077)
+    try:
+        handler = RotatingFileHandler(
+            LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=4, encoding="utf-8"
+        )
+    finally:
+        os.umask(old_umask)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    return logger
+
+
+def safe_vid(vid):
+    return str(vid or "Unknown").replace("\r", " ").replace("\n", " ")[:128]
 
 
 def worker(fd, vid, caller_id):
@@ -25,10 +53,20 @@ def worker(fd, vid, caller_id):
     ws = None
     total = 0
     started_at = time.time()
+    log = None
+    vid = safe_vid(vid)
     try:
+        try:
+            log = get_logger()
+            log.info("event=worker_start vid=%s", vid)
+        except Exception:
+            # Logging must never block or break AMDY's original call path.
+            log = None
         with open(KEY_FILE, "r") as key_stream:
             api_key = key_stream.read().strip()
         if not api_key:
+            if log:
+                log.error("event=mirror_failed vid=%s reason=empty_api_key", vid)
             return
         ws = websocket.create_connection(
             ENDPOINT,
@@ -36,6 +74,8 @@ def worker(fd, vid, caller_id):
             header=["X-API-Key: " + api_key],
         )
         ws.settimeout(0.25)
+        if log:
+            log.info("event=websocket_connected vid=%s", vid)
         start = {
             "type": "start",
             "vid": vid or "Unknown",
@@ -65,11 +105,18 @@ def worker(fd, vid, caller_id):
         try:
             ws.send(json.dumps({"type": "stop"}))
             time.sleep(0.35)
-        except Exception:
-            pass
-    except Exception:
+            if log:
+                log.info("event=mirror_complete vid=%s sent_bytes=%d duration_ms=%d",
+                         vid, total, int((time.time() - started_at) * 1000))
+        except Exception as exc:
+            if log:
+                log.error("event=stop_send_failed vid=%s error_type=%s",
+                          vid, type(exc).__name__)
+    except Exception as exc:
         # Mirroring is best effort. Never report failures through the AMD channel.
-        pass
+        if log:
+            log.error("event=mirror_failed vid=%s sent_bytes=%d error_type=%s",
+                      vid, total, type(exc).__name__)
     finally:
         if ws is not None:
             try:

@@ -25,6 +25,17 @@ timestamped backup, and adds the optional mirror hook atomically. It does not
 change Asterisk's dialplan or reload Asterisk. The mirror endpoint is set in
 `pipeline_mirror.py` to `wss://amd.aovadial.com:8443/ws/pipeline`.
 
+The detached client helper writes connection, byte-count, completion, and
+failure events to `/var/log/asterisk/pipeline_mirror.log`. The log rotates at
+5 MiB and retains four backups. It records VIDs and sent-byte counts, but not
+caller IDs or API keys. Follow it with:
+
+```sh
+tail -F /var/log/asterisk/pipeline_mirror.log
+```
+
+Uninstalling the mirror leaves the log files in place.
+
 ## Test from the dialer
 
 Run the client-side end-to-end check after installation. It reads the key from
